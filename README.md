@@ -1,18 +1,21 @@
-## RimWorld Rice Rice Baby Mod 
+# Rice Rice Baby
 
-### About
+Rice Rice Baby makes RimWorld louder, sillier, and a lot less polite.
 
-For all the special people on Twitch.
+It adds rice-themed effects, sounds, mood bubbles, romance chaos, swearing bubbles, and other small absurd touches built for stream-friendly nonsense.
 
-Powered by [Harmony Patch Library](https://github.com/pardeike/Harmony)
+Use it when you want your colony to react with more noise, more attitude, and a few more bad decisions.
 
-### License
+----
 
-Free. As in free beer. Copy, learn and be respectful.
+If you are looking for the Steam Workshop versions:
+https://steamcommunity.com/id/brrainz/myworkshopfiles/
 
-### Contact
+For mod support/feedback, visit my Discord:
+https://discord.gg/CYnWvrbNhD
 
-Andreas Pardeike  
-Email: andreas@pardeike.net  
-Steam: pardeike  
-Twitter: @pardeike
+Support me with as little as $1:
+https://patreon.com/pardeike
+
+ENJOY
+/Brrainz

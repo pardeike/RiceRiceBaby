@@ -117,168 +117,85 @@ namespace RiceRiceBaby
 
 	static class LoveAnimation
 	{
-		public static Lovin GetLovin(Pawn pawn)
+		static volatile float frameTicks;
+
+		public static void UpdateFrame()
 		{
-			if (RiceRiceBabyMain.Settings.lovin == false)
-				return null;
-			if (pawn.CurJobDef != JobDefOf.Lovin)
-				return null;
+			frameTicks = Tools.Ticker();
+		}
 
-			var bed = pawn.CurrentBed();
-			if (bed == null)
-				return null;
-			var baseRotation = bed.Rotation;
+		public static bool IsActive(Pawn pawn)
+		{
+			return RiceRiceBabyMain.Settings.lovin && Lovin.IsActive(pawn);
+		}
 
-			var idx = bed.GetCurOccupantSlotIndex(pawn);
-			if (idx < 0 || idx > 1)
-				return null;
-
-			var partner = bed.GetCurOccupant(1 - idx);
-
-			if (!(pawn.jobs.curDriver is JobDriver_Lovin driver1) || !(partner.jobs.curDriver is JobDriver_Lovin driver2))
-				return null;
-			var ticksLeft = Math.Min(driver1.ticksLeft, driver2.ticksLeft);
-
-			var lovin = Lovin.LovinFor(pawn, partner, baseRotation.AsInt < 2);
-
-			lovin.longSide = baseRotation.FacingCell.ToVector3();
-			var orthogonalRotation = baseRotation.Rotated(RotationDirection.Clockwise);
-			lovin.shortSide = orthogonalRotation.FacingCell.ToVector3();
-
-			var ticks = Tools.Ticker();
-			var offset = pawn.GetHashCode() % 1000 - 500;
-
-			const float maxTicksLeft = 2500f;
-			var speed = GenMath.LerpDoubleClamped(0f, maxTicksLeft + 500, 3f, 0f, ticksLeft + offset);
-
-			var hump = Mathf.Sin(ticks * speed);
-			lovin.sway = (float)Math.Sin(ticks * (speed + offset / 10f)) / 50f;
-			lovin.longHump = (pawn.gender == Gender.Male ? 1 / 25f : 1 / 45f) * hump;
-
-			return lovin;
+		public static bool TryGetTransform(Pawn pawn, out LovinTransform transform)
+		{
+			transform = default;
+			return RiceRiceBabyMain.Settings.lovin && Lovin.TryGetTransform(pawn, frameTicks, out transform);
 		}
 	}
 
-	[HarmonyPatch(typeof(PawnRenderer), nameof(PawnRenderer.RenderPawnAt))]
-	static class PawnRenderer_RenderPawnAt_Patch
+	[HarmonyPatch(typeof(JobDriver_Lovin), "MakeNewToils")]
+	static class JobDriver_Lovin_MakeNewToils_Patch
 	{
-		static bool ClearCache(Pawn pawn, bool useCache)
+		static void Postfix(JobDriver_Lovin __instance)
 		{
-			if (useCache)
-			{
-				var lovin = LoveAnimation.GetLovin(pawn);
-				useCache = lovin == null;
-			}
-			return useCache;
+			var bed = __instance.Bed;
+			if (bed != null)
+				Lovin.Prepare(__instance.pawn, __instance.Partner, bed.Rotation);
+		}
+	}
+
+	[HarmonyPatch(typeof(DynamicDrawManager), nameof(DynamicDrawManager.DrawDynamicThings))]
+	static class DynamicDrawManager_DrawDynamicThings_Patch
+	{
+		static void Prefix()
+		{
+			LoveAnimation.UpdateFrame();
+		}
+	}
+
+	[HarmonyPatch(typeof(PawnRenderer), "ParallelGetPreRenderResults")]
+	[HarmonyPatch(new[] { typeof(Vector3), typeof(Rot4?), typeof(bool), typeof(bool) })]
+	static class PawnRenderer_ParallelGetPreRenderResults_Patch
+	{
+		static void Prefix(Pawn ___pawn, ref bool disableCache)
+		{
+			disableCache |= LoveAnimation.IsActive(___pawn);
 		}
 
-		static readonly MethodInfo mGetPosture = SymbolExtensions.GetMethodInfo(() => PawnUtility.GetPosture(null));
-		static readonly FieldInfo fPawn = AccessTools.Field(typeof(PawnRenderer), nameof(PawnRenderer.pawn));
-		static readonly MethodInfo mClearCache = SymbolExtensions.GetMethodInfo(() => ClearCache(default, default));
+		static PawnDrawParms GetAnimatedDrawParms(PawnRenderer renderer, Vector3 rootLoc, float angle, Rot4 bodyFacing, RotDrawMode bodyDrawType, PawnRenderFlags flags)
+		{
+			var parms = renderer.GetDrawParms(rootLoc, angle, bodyFacing, bodyDrawType, flags);
+			if (LoveAnimation.TryGetTransform(parms.pawn, out var transform))
+			{
+				parms.facing = transform.facing;
+				parms.matrix = Matrix4x4.Translate(transform.offset) * parms.matrix * Matrix4x4.Rotate(Quaternion.AngleAxis(transform.angle, Vector3.up));
+			}
+			return parms;
+		}
+
 		static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
-			var list = instructions.ToList();
-
-			var idx = list.FindIndex(code => code.Calls(mGetPosture));
-			if (idx == -1)
+			var argumentTypes = new[] { typeof(Vector3), typeof(float), typeof(Rot4), typeof(RotDrawMode), typeof(PawnRenderFlags) };
+			var original = AccessTools.Method(typeof(PawnRenderer), "GetDrawParms", argumentTypes);
+			var replacement = AccessTools.Method(typeof(PawnRenderer_ParallelGetPreRenderResults_Patch), nameof(GetAnimatedDrawParms));
+			var result = instructions.ToList();
+			var replacements = 0;
+			foreach (var instruction in result)
 			{
-				Log.Error("Cannot find CALL PawnUtility.GetPosture in PawnRenderer.RenderPawnAt");
-				return list.AsEnumerable();
-			}
-
-			idx -= 2;
-			if (list[idx].opcode != OpCodes.Ldarg_0)
-			{
-				Log.Error("Weird call to PawnUtility.GetPosture in PawnRenderer.RenderPawnAt");
-				return list.AsEnumerable();
-			}
-
-			var ldloc = new CodeInstruction(OpCodes.Nop);
-			var stloc = list[idx - 1].opcode;
-			var stloc_nr = list[idx - 1].operand;
-			if (stloc == OpCodes.Stloc_0)
-				ldloc = new CodeInstruction(OpCodes.Ldloc_0);
-			if (stloc == OpCodes.Stloc_1)
-				ldloc = new CodeInstruction(OpCodes.Ldloc_1);
-			if (stloc == OpCodes.Stloc_2)
-				ldloc = new CodeInstruction(OpCodes.Ldloc_2);
-			if (stloc == OpCodes.Stloc_3)
-				ldloc = new CodeInstruction(OpCodes.Ldloc_3);
-			if (stloc == OpCodes.Stloc)
-				ldloc = new CodeInstruction(OpCodes.Ldloc, stloc_nr);
-			if (ldloc.opcode == OpCodes.Nop)
-			{
-				Log.Error("Wrong local variable in PawnRenderer.RenderPawnAt");
-				return list.AsEnumerable();
-			}
-
-			var labels = new List<Label>(list[idx].labels);
-			list[idx].labels.Clear();
-			list.InsertRange(idx, new[]
-			{
-				new CodeInstruction(OpCodes.Ldarg_0) { labels = labels },
-				new CodeInstruction(OpCodes.Ldfld, fPawn),
-				new CodeInstruction(ldloc),
-				new CodeInstruction(OpCodes.Call, mClearCache),
-				new CodeInstruction(stloc),
-			});
-			return list.AsEnumerable();
-		}
-	}
-
-	[HarmonyPatch(typeof(PawnRenderer), nameof(PawnRenderer.RenderPawnInternal))]
-	[HarmonyPatch(new[] { typeof(Vector3), typeof(float), typeof(bool), typeof(Rot4), typeof(RotDrawMode), typeof(PawnRenderFlags) })]
-	static class PawnRenderer_RenderPawnInternal_Patch
-	{
-		public static bool setRootLoc = true;
-
-		public static void LovinFix(Pawn pawn, ref Vector3 rootLoc, ref float angle, ref Rot4 bodyFacing)
-		{
-			var lovin = LoveAnimation.GetLovin(pawn);
-			if (lovin == null)
-				return;
-
-			var idx = pawn.CurrentBed().GetCurOccupantSlotIndex(pawn);
-			var ticks = Tools.Ticker();
-
-			bodyFacing = lovin.face[idx];
-			if (lovin.onTop)
-			{
-				var shortHump = idx == 0 ? -0.45f : 0.45f;
-				if (lovin.flipped)
-					shortHump *= -1;
-				if (setRootLoc)
+				if (instruction.Calls(original))
 				{
-					rootLoc += lovin.longSide * lovin.longHump + lovin.shortSide * shortHump;
-					if (idx == 0)
-						rootLoc += new Vector3(0f, 0.01f, 0f);
+					instruction.opcode = OpCodes.Call;
+					instruction.operand = replacement;
+					replacements++;
 				}
-				angle += (float)Math.Sin(ticks * 10f) * 3f;
 			}
-			else
-			{
-				var shortHump = idx == 0 ? -0.2f - lovin.sway : 0.2f + lovin.sway;
-				if (lovin.flipped)
-					shortHump *= -1;
-				if (setRootLoc)
-					rootLoc += lovin.longSide * lovin.longHump + lovin.shortSide * shortHump;
-				angle += (float)Math.Sin(ticks * 50f) * 2f;
-			}
-		}
-
-		public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-		{
-			var dummy1 = Vector3.zero;
-			var dummy2 = 0f;
-			var dummy3 = Rot4.Invalid;
-			yield return new CodeInstruction(OpCodes.Ldarg_0);
-			yield return new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(PawnRenderer), nameof(PawnRenderer.pawn)));
-			yield return new CodeInstruction(OpCodes.Ldarga_S, 1);
-			yield return new CodeInstruction(OpCodes.Ldarga_S, 2);
-			yield return new CodeInstruction(OpCodes.Ldarga_S, 4);
-			yield return new CodeInstruction(OpCodes.Call, SymbolExtensions.GetMethodInfo(() => LovinFix(null, ref dummy1, ref dummy2, ref dummy3)));
-			foreach (var instruction in instructions)
-				yield return instruction;
+			var diagnostic = replacements == 1 ? null : $"expected one PawnRenderer.GetDrawParms call, found {replacements}";
+			if (diagnostic != null)
+				Log.Error($"Rice Rice Baby {diagnostic}");
+			return result;
 		}
 	}
 
@@ -297,50 +214,9 @@ namespace RiceRiceBaby
 
 		static void Prefix([HarmonyArgument(0)] PawnRenderer renderer, ref Rot4 headFacing)
 		{
-			var pawn = renderer.graphics.pawn;
-			var lovin = LoveAnimation.GetLovin(pawn);
-			if (lovin == null)
-				return;
-			var idx = pawn.CurrentBed().GetCurOccupantSlotIndex(pawn);
-			headFacing = lovin.face[idx];
-		}
-	}
-
-	[HarmonyPatch]
-	static class FacialStuff_RecalcRootLocY_Patch
-	{
-		static bool Prepare()
-		{
-			return TargetMethod() != null;
-		}
-
-		static MethodBase TargetMethod()
-		{
-			var method = AccessTools.Method("FacialStuff.Harmony.HarmonyPatch_PawnRenderer:RecalcRootLocY");
-			PawnRenderer_RenderPawnInternal_Patch.setRootLoc = method == null;
-			return method;
-		}
-
-		static void Postfix(ref Vector3 rootLoc, Pawn pawn)
-		{
-			var lovin = LoveAnimation.GetLovin(pawn);
-			if (lovin == null)
-				return;
-
-			var idx = pawn.CurrentBed().GetCurOccupantSlotIndex(pawn);
-
-			if (lovin.onTop)
-			{
-				var shortHump = idx == 0 ? -0.45f : 0.45f;
-				rootLoc += lovin.longSide * lovin.longHump + lovin.shortSide * shortHump;
-				if (idx == 0)
-					rootLoc += new Vector3(0f, 0.01f, 0f);
-			}
-			else
-			{
-				var shortHump = idx == 0 ? -0.2f - lovin.sway : 0.2f + lovin.sway;
-				rootLoc += lovin.longSide * lovin.longHump + lovin.shortSide * shortHump;
-			}
+			var pawn = renderer.renderTree.pawn;
+			if (LoveAnimation.TryGetTransform(pawn, out var transform))
+				headFacing = transform.facing;
 		}
 	}
 

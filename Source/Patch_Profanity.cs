@@ -90,11 +90,8 @@ namespace RiceRiceBaby
 				time = Rand.Range(0.15f, 0.85f);
 			}
 
-			var originalTickAction = toil.tickAction;
-			toil.tickAction = delegate ()
+			toil.AddPreTickAction(delegate ()
 			{
-				originalTickAction();
-
 				if (chewer == toil.actor && time >= 0f)
 				{
 					var thing = chewer.CurJob.GetTarget(ingestibleInd).Thing;
@@ -109,7 +106,7 @@ namespace RiceRiceBaby
 						}
 					}
 				}
-			};
+			});
 		}
 	}
 }

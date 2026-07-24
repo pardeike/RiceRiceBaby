@@ -5,7 +5,7 @@ using Verse;
 
 namespace RiceRiceBaby
 {
-	class RiceRiceBabyMain : Mod
+	public class RiceRiceBabyMain : Mod
 	{
 		public static RiceRiceBabySettings Settings;
 		public static string rootDir;

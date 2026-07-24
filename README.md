@@ -17,5 +17,17 @@ https://discord.gg/CYnWvrbNhD
 Support me with as little as $1:
 https://patreon.com/pardeike
 
+## Build From Source
+
+```bash
+env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh -c Release
+./scripts/build-quiet.sh -c Release -p:RIMWORLD_MOD_DIR=/path/to/RimWorld/Mods
+```
+
+The first command only builds. The second deploys the mod DLL and its
+RimBridge companion as a paired unit to `Mods/RiceRiceBaby` and the sibling
+`BridgeTools/RiceRiceBaby` folder. It refuses to deploy while RimWorld is
+running. The companion's initial live probe is `ricericebaby/get_status`.
+
 ENJOY
 /Brrainz

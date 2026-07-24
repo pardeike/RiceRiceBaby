@@ -52,48 +52,48 @@ namespace RiceRiceBaby
 		{
 			triggeringDefs = new Dictionary<ThoughtDef, SwearThought>();
 			static void saveAdd(ThoughtDef def, SwearThought thought) { if (def != null && thought.icon != null) triggeringDefs[def] = thought; }
+			static ThoughtDef thought(string defName) => DefDatabase<ThoughtDef>.GetNamedSilentFail(defName);
 
-			saveAdd(ThoughtDefOf.Insulted, new SwearThought(fuMote, 1.0f));
+			saveAdd(thought("Insulted"), new SwearThought(fuMote, 1.0f));
 
-			saveAdd(ThoughtDefOf.Insulted, new SwearThought(fuMote, 1.0f));
-			saveAdd(ThoughtDefOf.SleepDisturbed, new SwearThought(fuMote, 1.0f));
-			saveAdd(ThoughtDefOf.KnowColonistExecuted, new SwearThought(fuMote, 1.0f));
-			saveAdd(ThoughtDefOf.CheatedOnMe, new SwearThought(fuMote, 0.5f));
-			saveAdd(ThoughtDefOf.RebuffedMyRomanceAttempt, new SwearThought(fuMote, 0.5f));
-			saveAdd(ThoughtDefOf.FailedRomanceAttemptOnMe, new SwearThought(fuMote, 0.25f));
-			saveAdd(ThoughtDefOf.DivorcedMe, new SwearThought(fuMote, 1.0f));
-			saveAdd(ThoughtDefOf.ForcedMeToTakeLuciferium, new SwearThought(fuMote, 1.0f));
+			saveAdd(thought("SleepDisturbed"), new SwearThought(fuMote, 1.0f));
+			saveAdd(thought("KnowColonistExecuted"), new SwearThought(fuMote, 1.0f));
+			saveAdd(thought("CheatedOnMe"), new SwearThought(fuMote, 0.5f));
+			saveAdd(thought("RebuffedMyRomanceAttempt"), new SwearThought(fuMote, 0.5f));
+			saveAdd(thought("FailedRomanceAttemptOnMe"), new SwearThought(fuMote, 0.25f));
+			saveAdd(thought("DivorcedMe"), new SwearThought(fuMote, 1.0f));
+			saveAdd(thought("ForcedMeToTakeLuciferium"), new SwearThought(fuMote, 1.0f));
 
-			saveAdd(ThoughtDefOf.SleptOutside, new SwearThought(fthisMote, 0.5f));
-			saveAdd(ThoughtDefOf.SleptOnGround, new SwearThought(fthisMote, 0.25f));
-			saveAdd(ThoughtDefOf.SleptInRoomWithSlave, new SwearThought(fthisMote, 0.25f));
-			saveAdd(ThoughtDefOf.AteWithoutTable, new SwearThought(fthisMote, 0.25f));
-			saveAdd(ThoughtDefOf.ObservedTerror, new SwearThought(fthisMote, 1.0f));
-			saveAdd(ThoughtDefOf.HadAngeringFight, new SwearThought(fthisMote, 0.5f));
-			saveAdd(ThoughtDefOf.BrokeUpWithMe, new SwearThought(fthisMote, 0.75f));
-			saveAdd(ThoughtDefOf.RejectedMyProposal, new SwearThought(fthisMote, 0.75f));
-			saveAdd(ThoughtDefOf.SoldMyBondedAnimalMood, new SwearThought(fthisMote, 0.75f));
-			saveAdd(ThoughtDefOf.WasEnslaved, new SwearThought(fthisMote, 0.75f));
-			saveAdd(ThoughtDefOf.TerribleSpeech, new SwearThought(fthisMote, 0.25f));
+			saveAdd(thought("SleptOutside"), new SwearThought(fthisMote, 0.5f));
+			saveAdd(thought("SleptOnGround"), new SwearThought(fthisMote, 0.25f));
+			saveAdd(thought("SleptInRoomWithSlave"), new SwearThought(fthisMote, 0.25f));
+			saveAdd(thought("AteWithoutTable"), new SwearThought(fthisMote, 0.25f));
+			saveAdd(thought("ObservedTerror"), new SwearThought(fthisMote, 1.0f));
+			saveAdd(thought("HadAngeringFight"), new SwearThought(fthisMote, 0.5f));
+			saveAdd(thought("BrokeUpWithMe"), new SwearThought(fthisMote, 0.75f));
+			saveAdd(thought("RejectedMyProposal"), new SwearThought(fthisMote, 0.75f));
+			saveAdd(thought("SoldMyBondedAnimalMood"), new SwearThought(fthisMote, 0.75f));
+			saveAdd(thought("WasEnslaved"), new SwearThought(fthisMote, 0.75f));
+			saveAdd(thought("TerribleSpeech"), new SwearThought(fthisMote, 0.25f));
 
-			saveAdd(ThoughtDefOf.AteRawFood, new SwearThought(wtfMote, 0.5f));
-			saveAdd(ThoughtDefOf.AteRottenFood, new SwearThought(wtfMote, 0.5f));
-			saveAdd(ThoughtDefOf.AteFoodInappropriateForTitle, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.AteHumanlikeMeatDirect, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.AteHumanlikeMeatAsIngredient, new SwearThought(wtfMote, 0.5f));
-			saveAdd(ThoughtDefOf.MyOrganHarvested, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.KnowColonistDied, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.KnowGuestOrganHarvested, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.KnowColonistOrganHarvested, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.KnowGuestExecuted, new SwearThought(wtfMote, 1.0f));
-			saveAdd(ThoughtDefOf.BotchedMySurgery, new SwearThought(wtfMote, 0.25f));
-			saveAdd(ThoughtDefOf.IRejectedTheirProposal, new SwearThought(wtfMote, 0.25f));
-			saveAdd(ThoughtDefOf.AttendedWedding, new SwearThought(wtfMote, 0.05f));
-			saveAdd(ThoughtDefOf.KilledMyFriend, new SwearThought(wtfMote, 0.9f));
-			saveAdd(ThoughtDefOf.ObservedGibbetCage, new SwearThought(wtfMote, 0.5f));
-			saveAdd(ThoughtDefOf.ConnectedTreeDied, new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("AteRawFood"), new SwearThought(wtfMote, 0.5f));
+			saveAdd(thought("AteRottenFood"), new SwearThought(wtfMote, 0.5f));
+			saveAdd(thought("AteFoodInappropriateForTitle"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("AteHumanlikeMeatDirect"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("AteHumanlikeMeatAsIngredient"), new SwearThought(wtfMote, 0.5f));
+			saveAdd(thought("MyOrganHarvested"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("KnowColonistDied"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("KnowGuestOrganHarvested"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("KnowColonistOrganHarvested"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("KnowGuestExecuted"), new SwearThought(wtfMote, 1.0f));
+			saveAdd(thought("BotchedMySurgery"), new SwearThought(wtfMote, 0.25f));
+			saveAdd(thought("IRejectedTheirProposal"), new SwearThought(wtfMote, 0.25f));
+			saveAdd(thought("AttendedWedding"), new SwearThought(wtfMote, 0.05f));
+			saveAdd(thought("KilledMyFriend"), new SwearThought(wtfMote, 0.9f));
+			saveAdd(thought("ObservedGibbetCage"), new SwearThought(wtfMote, 0.5f));
+			saveAdd(thought("ConnectedTreeDied"), new SwearThought(wtfMote, 1.0f));
 
-			saveAdd(ThoughtDefOf.ForcedMeToTakeDrugs, new SwearThought(wtfMote, 0.75f));
+			saveAdd(thought("ForcedMeToTakeDrugs"), new SwearThought(wtfMote, 0.75f));
 		}
 	}
 

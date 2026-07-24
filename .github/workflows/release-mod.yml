@@ -73,6 +73,65 @@ jobs:
           echo "MOD_VERSION=$MOD_VERSION" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
 
+      - name: Build mod
+        env:
+          RIMWORLD_MOD_DIR: ""
+        run: dotnet build "$MOD_PROJECT" -c Release -p:BuildBridgeTools=false
+
+      - name: Package mod zip
+        run: |
+          set -euo pipefail
+
+          PACKAGE_ROOT="$RUNNER_TEMP/mod-package"
+          PACKAGE_DIR="$PACKAGE_ROOT/$MOD_FILE_NAME"
+          STAGE_DIR="dist/$MOD_FILE_NAME"
+          ARCHIVE_NAME="${MOD_FILE_NAME}.zip"
+
+          rm -rf "$PACKAGE_ROOT" dist
+          mkdir -p "$PACKAGE_ROOT" dist "$STAGE_DIR"
+
+          dotnet build "$MOD_PROJECT" -c Release --no-restore \
+            -p:RIMWORLD_MOD_DIR="$PACKAGE_ROOT" \
+            -p:BuildBridgeTools=false
+
+          test ! -e "$PACKAGE_DIR/BridgeTools"
+          test ! -e "$PACKAGE_DIR/1.6/Assemblies/0Harmony.dll"
+          cp -R "$PACKAGE_DIR"/. "$STAGE_DIR"/
+
+          (
+            cd dist
+            zip -qr "$ARCHIVE_NAME" "$(basename "$STAGE_DIR")"
+          )
+
+          python3 - "dist/$ARCHIVE_NAME" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import PurePosixPath
+
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              companion_entries = [
+                  name for name in archive.namelist()
+                  if "BridgeTools" in PurePosixPath(name).parts
+              ]
+              private_harmony_entries = [
+                  name for name in archive.namelist()
+                  if PurePosixPath(name).parts[-3:] == (
+                      "1.6", "Assemblies", "0Harmony.dll"
+                  )
+              ]
+
+          if companion_entries:
+              raise SystemExit(
+                  "Public mod ZIP must not contain BridgeTools entries: "
+                  + ", ".join(companion_entries)
+              )
+          if private_harmony_entries:
+              raise SystemExit(
+                  "Public mod ZIP must not contain a private Harmony assembly: "
+                  + ", ".join(private_harmony_entries)
+              )
+          PY
+
       - name: Create or verify release tag
         run: |
           set -euo pipefail
@@ -95,32 +154,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$RELEASE_TAG" -m "Release $RELEASE_TAG"
           git push origin "refs/tags/$RELEASE_TAG"
-
-      - name: Build mod
-        env:
-          RIMWORLD_MOD_DIR: ""
-        run: dotnet build "$MOD_PROJECT" -c Release
-
-      - name: Package mod zip
-        run: |
-          set -euo pipefail
-
-          PACKAGE_ROOT="$RUNNER_TEMP/mod-package"
-          PACKAGE_DIR="$PACKAGE_ROOT/$MOD_FILE_NAME"
-          STAGE_DIR="dist/$MOD_FILE_NAME"
-          ARCHIVE_NAME="${MOD_FILE_NAME}.zip"
-
-          rm -rf "$PACKAGE_ROOT" dist
-          mkdir -p dist "$STAGE_DIR"
-
-          dotnet build "$MOD_PROJECT" -c Release --no-restore -p:RIMWORLD_MOD_DIR="$PACKAGE_ROOT"
-
-          cp -R "$PACKAGE_DIR"/. "$STAGE_DIR"/
-
-          (
-            cd dist
-            zip -qr "$ARCHIVE_NAME" "$(basename "$STAGE_DIR")"
-          )
 
       - name: Create GitHub release if needed
         env:

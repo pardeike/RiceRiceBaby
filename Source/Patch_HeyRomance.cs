@@ -1,9 +1,7 @@
 ﻿using HarmonyLib;
 using RimWorld;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using Verse;
 
 namespace RiceRiceBaby
@@ -60,77 +58,16 @@ namespace RiceRiceBaby
 	static class GenCollection_TryInteractRandomly_Patch
 	{
 		static InteractionDef dummy = null;
-		static readonly MethodInfo m_SelectRomanceAttempt = SymbolExtensions.GetMethodInfo(() => SelectRomanceAttempt(default, null, null, out dummy));
-
-		static bool SelectRomanceAttempt(List<InteractionDef> defs, Pawn initiator, Pawn recipient, out InteractionDef result)
-		{
-			result = null;
-
-			if (RiceRiceBabyMain.Settings.romancing == false)
-				return false;
-
-			if (RiceRiceBabyMain.Settings.homosexuality == false && initiator.gender == recipient.gender)
-				return false;
-
-			if (defs.Any(def => def == InteractionDefOf.RomanceAttempt) == false)
-				return false;
-
-			if (initiator.IsColonist == false || recipient.IsColonist == false)
-				return false;
-
-			if (LovePartnerRelationUtility.LovePartnerRelationExists(initiator, recipient))
-				return false;
-
-			var p1 = LovePartnerRelationUtility.HasAnyLovePartner(initiator);
-			var p2 = LovePartnerRelationUtility.HasAnyLovePartner(recipient);
-			var chance = (p1 || p2) ? RiceRiceBabyMain.Settings.cheatingLevel : RiceRiceBabyMain.Settings.romanceLevel;
-			if (Rand.Chance(chance) == false)
-				return false;
-
-			var romanceAttempt = InteractionDefOf.RomanceAttempt;
-			if (initiator.interactions.TryInteractWith(recipient, romanceAttempt) == false)
-				return false;
-
-			result = romanceAttempt;
-			Pawn_InteractionsTracker.workingList.Clear();
-			return true;
-		}
+		static readonly MethodInfo m_SelectRomanceAttempt = SymbolExtensions.GetMethodInfo(() => RomanceSelection.TryForceFromRandomInteraction(default, null, null, out dummy));
+		static readonly FieldInfo fPawn = AccessTools.Field(typeof(Pawn_InteractionsTracker), nameof(Pawn_InteractionsTracker.pawn));
+		static readonly MethodInfo m_TryInteractWith = AccessTools.Method(typeof(Pawn_InteractionsTracker), nameof(Pawn_InteractionsTracker.TryInteractWith));
 
 		static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
-			var method = AccessTools.Method(typeof(GenCollection), nameof(GenCollection.TryRandomElementByWeight));
-			var m_TryRandomElementByWeight = method.MakeGenericMethod(typeof(InteractionDef));
-
-			var list = instructions.ToList();
-			var idx = list.FirstIndexOf(code => code.Calls(m_TryRandomElementByWeight));
-			if (idx >= 5)
-			{
-				var allDefs = list[idx - 5].opcode;
-				var intDef = list[idx - 1].operand;
-				var actionLabel = list[idx + 1].operand;
-
-				idx -= 5;
-				var idx2 = idx;
-				while (idx2 > 0 && list[idx2].opcode != OpCodes.Ldarg_0)
-					idx2--;
-				if (idx2 > 0)
-				{
-					var labels = list[idx].labels.ToArray();
-					list[idx].labels.Clear();
-
-					list.InsertRange(idx, new[]
-					{
-						new CodeInstruction(allDefs) { labels = labels.ToList() },
-						list[idx2++], list[idx2++],
-						list[idx2++], list[idx2++],
-						new CodeInstruction(OpCodes.Ldloca_S, intDef),
-						new CodeInstruction(OpCodes.Call, m_SelectRomanceAttempt),
-						new CodeInstruction(OpCodes.Brtrue, actionLabel),
-					});
-				}
-			}
-
-			return list.AsEnumerable();
+			var randomSelection = AccessTools.Method(typeof(GenCollection), nameof(GenCollection.TryRandomElementByWeight)).MakeGenericMethod(typeof(InteractionDef));
+			if (RomanceTranspiler.TryInsert(instructions, randomSelection, fPawn, m_SelectRomanceAttempt, m_TryInteractWith, out var result, out var diagnostic) == false)
+				Log.Error($"Rice Rice Baby {diagnostic}");
+			return result;
 		}
 	}
 

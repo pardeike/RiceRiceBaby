@@ -22,7 +22,7 @@ USAGE
 ensure_rimworld_stopped() {
 	local running
 
-	running="$(ps ax -o pid=,comm= | awk '$0 ~ /\/RimWorld by Ludeon Studios$/ { print }' || true)"
+	running="$(ps ax -o pid=,comm= | awk '$0 ~ /[ \/](RimWorld by Ludeon Studios|RimWorld|RimWorldLinux|RimWorldLinux64|RimWorldWin64(\.exe)?)$/ { print }')"
 	if [[ -n "$running" ]]; then
 		printf 'Refusing deploy build because RimWorld is still running:\n%s\n' "$running" >&2
 		printf 'Stop the game through GABS, then rerun the build.\n' >&2
@@ -100,7 +100,7 @@ run_inner_deploy() {
 		-nologo
 		-v:q
 		-clp:ErrorsOnly
-		"/t:BuildBridgeTools;_CopyToRimworldUnlocked;_ZipModUnlocked"
+		"/t:BuildBridgeTools;_CopyToRimworldUnlocked"
 		"/p:RIMWORLD_MOD_DIR=$rimworld_mod_dir"
 		"/p:Configuration=$configuration"
 		"/p:Platform=$platform"

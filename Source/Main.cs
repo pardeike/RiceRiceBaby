@@ -1,4 +1,4 @@
-﻿using Brrainz;
+using Brrainz;
 using HarmonyLib;
 using UnityEngine;
 using Verse;
@@ -16,7 +16,7 @@ namespace RiceRiceBaby
 			Settings = GetSettings<RiceRiceBabySettings>();
 
 			var harmony = new Harmony("net.pardeike.rimworld.mod.ricericebaby");
-			harmony.PatchAll();
+			harmony.PatchAll(typeof(RiceRiceBabyMain).Assembly);
 
 			CrossPromotion.Install(76561197973010050);
 		}

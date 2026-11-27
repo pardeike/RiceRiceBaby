@@ -38,7 +38,7 @@ namespace RiceRiceBaby
 		public static Texture2D[] frames = Enumerable.Range(1, 25).Select(i =>
 		{
 			var texture = new Texture2D(320, 240, TextureFormat.ARGB32, false);
-			var path = Path.Combine(RiceRiceBabyMain.rootDir, "Textures", "Whip", $"{i:D2}.png");
+			var path = Path.Combine(RiceRiceBabyMain.rootDir, "1.7", "Textures", "Whip", $"{i:D2}.png");
 			_ = texture.LoadImage(File.ReadAllBytes(path));
 			return texture;
 		}).ToArray();

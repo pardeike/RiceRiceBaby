@@ -1,0 +1,11 @@
+<Project>
+	<!-- Publicizer 2.3.2 emits an empty assembly name with this SDK. Set the CoreCLR access target explicitly. -->
+	<Target Name="SetPublicizedAssemblyAccess" AfterTargets="PublicizeAssemblies">
+		<ItemGroup>
+			<AssemblyAttribute Remove="System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute" />
+			<AssemblyAttribute Include="System.Runtime.CompilerServices.IgnoresAccessChecksToAttribute">
+				<_Parameter1>Assembly-CSharp</_Parameter1>
+			</AssemblyAttribute>
+		</ItemGroup>
+	</Target>
+</Project>

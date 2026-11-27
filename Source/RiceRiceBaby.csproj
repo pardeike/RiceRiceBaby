@@ -1,14 +1,17 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<RootNamespace>RiceRiceBaby</RootNamespace>
 		<AssemblyName>RiceRiceBaby</AssemblyName>
-		<TargetFramework>net472</TargetFramework>
+		<TargetFramework>net10.0</TargetFramework>
 		<LangVersion>latest</LangVersion>
-		<PlatformTarget>x64</PlatformTarget>
-		<OutputPath>..\1.6\Assemblies\</OutputPath>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<OutputPath>..\1.7\Assemblies\</OutputPath>
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+		<GenerateDependencyFile>false</GenerateDependencyFile>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+		<AssetTargetFallback>$(AssetTargetFallback);net472</AssetTargetFallback>
 		<Version>$(ModVersion)</Version>
 		<AssemblyVersion>$(ModVersion)</AssemblyVersion>
 		<FileVersion>$(ModVersion)</FileVersion>
@@ -38,6 +41,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Brrainz.RimWorld.CrossPromotion" Version="1.1.2" NoWarn="NU1701" />
 		<Compile Remove="BridgeTools\**\*.cs" />
 		<None Include="BridgeTools\**\*" />
 		<Content Include="..\Directory.Build.props">
@@ -50,120 +54,41 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Brrainz.RimWorld.CrossPromotion" Version="1.1.2" />
-		<PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" GeneratePathProperty="true" />
-		<PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
-		<PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-		<PackageReference Include="TaskPubliciser" Version="1.0.3" />
+		<PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5021-unstable" />
+		<PackageReference Include="Lib.Harmony.Ref" Version="3.0.0-rc.8" />
+		<PackageReference Include="Krafs.Publicizer" Version="2.3.2" PrivateAssets="all" />
+		<Publicize Include="Assembly-CSharp" />
 	</ItemGroup>
-
-	<Target Name="MyCode" BeforeTargets="UpdateReferences">
-		<PropertyGroup>
-			<AssemblyCSharp>$(PkgKrafs_Rimworld_Ref)\ref\net472\Assembly-CSharp.dll</AssemblyCSharp>
-			<PubliciseOutputPath>$(PkgKrafs_Rimworld_Ref)\ref\net472\</PubliciseOutputPath>
-			<AssemblyCSharp_Publicised>$(PubliciseOutputPath)Assembly-CSharp_publicised.dll</AssemblyCSharp_Publicised>
-		</PropertyGroup>
-		<Message Importance="High" Text="Publicising Rimworld Assembly ..." />
-		<Publicise TargetAssemblyPath="$(AssemblyCSharp)" OutputPath="$(PubliciseOutputPath)" Condition="Exists('$(AssemblyCSharp)')" />
-		<Message Importance="High" Text="Replacing reference to un-publicised assemblies with publicised equivalents ..." />
-		<ItemGroup>
-			<Reference Include="$(AssemblyCSharp_Publicised)">
-				<SpecificVersion>false</SpecificVersion>
-				<HintPath>$(AssemblyCSharp_Publicised)</HintPath>
-				<Implicit>true</Implicit>
-				<Private>false</Private>
-			</Reference>
-		</ItemGroup>
-	</Target>
-
-	<Target Name="UpdateReferences" AfterTargets="ResolveLockFileReferences">
-		<Message Importance="High" Text="Remove References ..." />
-		<ItemGroup>
-			<Reference Remove="$(PkgKrafs_Rimworld_Ref)\ref\net472\Assembly-CSharp.dll" />
-		</ItemGroup>
-	</Target>
-
-	<Target Name="PostBuildAction" AfterTargets="Build">
-		<Delete Files="..\1.6\Assemblies\RimBridgeServer.Annotations.dll;..\1.6\Assemblies\RimBridgeServer.Sdk.dll" />
-		<XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\..\About\About.xml" Query="//ModMetaData/modVersion" Value="$(ModVersion)" />
-		<XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\..\About\Manifest.xml" Query="//Manifest/version" Value="$(ModVersion)" />
-	</Target>
-
 	<Target Name="RestoreBridgeTools" BeforeTargets="Build" Condition="'$(BuildBridgeTools)' != 'false' And ('$(RIMWORLD_MOD_DIR)' == '' Or '$(RimworldDeployGuardInner)' == 'true')">
 		<Exec Command="&quot;$(DOTNET_HOST_PATH)&quot; restore &quot;$(MSBuildProjectDirectory)\BridgeTools\RiceRiceBaby.BridgeTools.csproj&quot; --nologo --verbosity quiet" />
 	</Target>
 
-	<Target Name="BuildBridgeTools" DependsOnTargets="RestoreBridgeTools" AfterTargets="Build" BeforeTargets="_CopyToRimworldUnlocked" Condition="'$(BuildBridgeTools)' != 'false' And ('$(RIMWORLD_MOD_DIR)' == '' Or '$(RimworldDeployGuardInner)' == 'true')">
-		<MSBuild
-			Projects="$(MSBuildProjectDirectory)\BridgeTools\RiceRiceBaby.BridgeTools.csproj"
-			Targets="Build"
+	<Target Name="BuildBridgeTools" DependsOnTargets="RestoreBridgeTools" AfterTargets="Build" BeforeTargets="StageMod;_CopyToRimworldUnlocked" Condition="'$(BuildBridgeTools)' != 'false' And ('$(RIMWORLD_MOD_DIR)' == '' Or '$(RimworldDeployGuardInner)' == 'true')">
+		<MSBuild Projects="$(MSBuildProjectDirectory)\BridgeTools\RiceRiceBaby.BridgeTools.csproj" Targets="Build"
 			Properties="Configuration=$(Configuration);Platform=$(Platform);RiceRiceBabyAssemblyPath=$(TargetPath)" />
 	</Target>
 
-	<Target Name="ValidateRimworldDeployRoot" BeforeTargets="Build;CopyToRimworld" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
-		<PropertyGroup>
-			<DeployGuardScript>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh'))</DeployGuardScript>
-		</PropertyGroup>
-		<Exec Command="&quot;$(DeployGuardScript)&quot; validate &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
+	<Target Name="StageMod" AfterTargets="Build" DependsOnTargets="BuildBridgeTools" Condition="'$(RimworldDeployGuardInner)' != 'true'">
+		<Exec Command="python3 &quot;$(MSBuildProjectDirectory)\..\scripts\stage-mod.py&quot; &quot;$(TargetPath)&quot;" />
 	</Target>
 
-	<Target Name="CopyToRimworld" AfterTargets="PostBuildAction" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
-		<PropertyGroup>
-			<DeployGuardScript>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh'))</DeployGuardScript>
-		</PropertyGroup>
-		<Exec Command="&quot;$(DeployGuardScript)&quot; deploy &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(Configuration)&quot; &quot;$(Platform)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
+	<Target Name="SyncModMetadata" BeforeTargets="StageMod">
+		<XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\..\About\About.xml" Query="//ModMetaData/modVersion" Value="$(ModVersion)" />
+		<XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\..\About\Manifest.xml" Query="//Manifest/version" Value="$(ModVersion)" />
+	</Target>
+
+	<Target Name="ValidateRimworldDeployRoot" BeforeTargets="Build;CopyToRimworld" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
+		<Exec Command="&quot;$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh&quot; validate &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
+	</Target>
+
+	<Target Name="CopyToRimworld" AfterTargets="StageMod" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
+		<Exec Command="&quot;$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh&quot; deploy &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(Configuration)&quot; &quot;$(Platform)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
 	</Target>
 
 	<Target Name="_CopyToRimworldUnlocked" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' == 'true'">
-		<RemoveDir Directories="$(RIMWORLD_MOD_DIR)\$(ModFileName)" />
-		<PropertyGroup>
-			<!-- Mods/RiceRiceBaby and sibling Mods/../BridgeTools/RiceRiceBaby are deployed as one unit. -->
-			<GlobalBridgeToolsDir>$(RIMWORLD_MOD_DIR)\..\BridgeTools</GlobalBridgeToolsDir>
-		</PropertyGroup>
-		<ItemGroup>
-			<Copy_11 Include="..\1.1\**" Exclude="..\1.1\**\.DS_Store;..\1.1\**\._*" />
-			<Copy_12 Include="..\1.2\**" Exclude="..\1.2\**\.DS_Store;..\1.2\**\._*" />
-			<Copy_13 Include="..\1.3\**" Exclude="..\1.3\**\.DS_Store;..\1.3\**\._*" />
-			<Copy_14 Include="..\1.4\**" Exclude="..\1.4\**\.DS_Store;..\1.4\**\._*" />
-			<Copy_16 Include="..\1.6\**" Exclude="..\1.6\BridgeTools\**;..\1.6\**\*.pdb;..\1.6\**\*.mdb;..\1.6\**\.DS_Store;..\1.6\**\._*" />
-			<CopyAbout Include="..\About\**" Exclude="..\About\**\.DS_Store;..\About\**\._*" />
-			<!-- 1.6 has an isolated runtime load folder. Do not let historical mod or Harmony 1 assemblies shadow current dependencies. -->
-			<CopyAssemblies Include="..\Assemblies\**" Exclude="..\Assemblies\RiceRiceBaby.dll;..\Assemblies\0Harmony.dll;..\Assemblies\**\.DS_Store;..\Assemblies\**\._*" />
-			<CopySounds Include="..\Sounds\**" Exclude="..\Sounds\**\.DS_Store;..\Sounds\**\._*" />
-			<CopyTextures Include="..\Textures\**" Exclude="..\Textures\**\.DS_Store;..\Textures\**\._*" />
-			<CopyLicense Include="..\LICENSE" />
-			<CopyLoadFolders Include="..\LoadFolders.xml" />
-			<CopyReadme Include="..\README.md" />
-			<CopyBridgeTools Include="..\artifacts\BridgeTools\RiceRiceBaby\RiceRiceBaby.BridgeTools.dll" Condition="'$(BuildBridgeTools)' != 'false'" />
-		</ItemGroup>
-		<Copy SourceFiles="@(Copy_11)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.1\%(RecursiveDir)" />
-		<Copy SourceFiles="@(Copy_12)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.2\%(RecursiveDir)" />
-		<Copy SourceFiles="@(Copy_13)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.3\%(RecursiveDir)" />
-		<Copy SourceFiles="@(Copy_14)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.4\%(RecursiveDir)" />
-		<Copy SourceFiles="@(Copy_16)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.6\%(RecursiveDir)" />
-		<Copy SourceFiles="@(CopyAbout)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\About\%(RecursiveDir)" />
-		<Copy SourceFiles="@(CopyAssemblies)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.6\Assemblies\%(RecursiveDir)" />
-		<!-- Runtime code also loads the whip frames directly from the package root. Keep shared assets there and in the isolated 1.6 content folder. -->
-		<Copy SourceFiles="@(CopySounds)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\Sounds\%(RecursiveDir)" />
-		<Copy SourceFiles="@(CopyTextures)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\Textures\%(RecursiveDir)" />
-		<Copy SourceFiles="@(CopySounds)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.6\Sounds\%(RecursiveDir)" />
-		<Copy SourceFiles="@(CopyTextures)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.6\Textures\%(RecursiveDir)" />
-		<Copy SourceFiles="@(CopyLicense)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)" />
-		<Copy SourceFiles="@(CopyLoadFolders)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)" />
-		<Copy SourceFiles="@(CopyReadme)" DestinationFolder="$(RIMWORLD_MOD_DIR)\$(ModFileName)" />
-		<Copy SourceFiles="@(CopyBridgeTools)" DestinationFolder="$(GlobalBridgeToolsDir)\RiceRiceBaby" SkipUnchangedFiles="true" Condition="'@(CopyBridgeTools)' != ''" />
-		<Error
-			Condition="Exists('$(RIMWORLD_MOD_DIR)\$(ModFileName)\1.6\Assemblies\0Harmony.dll')"
-			Text="Active RimWorld 1.6 content must use the declared external Harmony dependency; private 0Harmony.dll deployment is forbidden." />
+		<Exec Command="python3 &quot;$(MSBuildProjectDirectory)\..\scripts\stage-mod.py&quot; --install-unlocked &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(BuildBridgeTools)&quot;" />
 	</Target>
 
-	<Target Name="_ZipModUnlocked" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' == 'true'">
-		<ZipDirectory SourceDirectory="$(RIMWORLD_MOD_DIR)\$(ModFileName)" DestinationFile="$(RIMWORLD_MOD_DIR)\$(ModFileName).zip" Overwrite="true" />
-	</Target>
-
-	<Target Name="ZipMod" DependsOnTargets="CopyToRimworld" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'" />
+	<Target Name="ZipMod" DependsOnTargets="StageMod;CopyToRimworld" />
 
 </Project>

@@ -15,7 +15,7 @@ namespace RiceRiceBaby
 			var interactIndex = result.FindIndex(randomSelectionIndex + 1, code => code.Calls(tryInteractWith));
 			if (randomSelectionIndex < 5 || interactIndex < randomSelectionIndex || interactIndex + 1 >= result.Count)
 			{
-				diagnostic = "could not find the RimWorld 1.6 random-interaction selection path";
+				diagnostic = "could not find the RimWorld 1.7 random-interaction selection path";
 				return false;
 			}
 
@@ -27,7 +27,7 @@ namespace RiceRiceBaby
 			var isSuccessBranch = successBranch.opcode == OpCodes.Brtrue || successBranch.opcode == OpCodes.Brtrue_S;
 			if (allDefs.opcode != OpCodes.Ldloc_1 || resultLocal.opcode != OpCodes.Ldloca_S || recipientField.opcode != OpCodes.Ldfld || isSuccessBranch == false)
 			{
-				diagnostic = "found an unexpected RimWorld 1.6 random-interaction IL layout";
+				diagnostic = "found an unexpected RimWorld 1.7 random-interaction IL layout";
 				return false;
 			}
 

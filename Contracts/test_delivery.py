@@ -174,18 +174,6 @@ class DeliveryContracts(unittest.TestCase):
         self.assertEqual(ET.parse(self.root / 'About/About.xml').findtext('modVersion'), expected)
         self.assertEqual(ET.parse(self.root / 'About/Manifest.xml').findtext('version'), expected)
 
-    def test_game_guard_recognizes_native_and_legacy_processes(self):
-        tools = self.root / 'fake-tools'
-        tools.mkdir()
-        ps = tools / 'ps'
-        ps.write_text('#!/bin/sh\nprintf "%s\\n" "$FIXTURE_PROCESS"\n')
-        ps.chmod(0o755)
-        for name in ['RimWorld', 'RimWorld by Ludeon Studios', 'RimWorldLinux64', 'RimWorldWin64.exe']:
-            env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ['PATH'], FIXTURE_PROCESS='42 /game/' + name)
-            result = subprocess.run([str(REPO / 'scripts/rimworld-deploy-guard.sh'), 'check-stopped'], env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 2, result.stderr)
-            self.assertIn('still running', result.stderr)
-
 
 if __name__ == '__main__':
     unittest.main()

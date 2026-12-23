@@ -23,6 +23,8 @@
 		<PackageProjectUrl>$(Repository)</PackageProjectUrl>
 		<RepositoryUrl>$(Repository)</RepositoryUrl>
 		<Product>$(ModName)</Product>
+		<!-- Development builds pair the companion by default; release builds pass false. -->
+		<BuildBridgeTools Condition="'$(BuildBridgeTools)' == ''">true</BuildBridgeTools>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
@@ -78,11 +80,11 @@
 	</Target>
 
 	<Target Name="ValidateRimworldDeployRoot" BeforeTargets="Build;CopyToRimworld" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
-		<Exec Command="&quot;$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh&quot; validate &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
+		<Exec Command="python3 &quot;$(MSBuildProjectDirectory)\..\scripts\rimworld_deploy_guard.py&quot; validate &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(ModFileName)&quot; &quot;$(ModFileName)&quot;" />
 	</Target>
 
 	<Target Name="CopyToRimworld" AfterTargets="StageMod" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' != 'true'">
-		<Exec Command="&quot;$(MSBuildProjectDirectory)\..\scripts\rimworld-deploy-guard.sh&quot; deploy &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(Configuration)&quot; &quot;$(Platform)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
+		<Exec Command="python3 &quot;$(MSBuildProjectDirectory)\..\scripts\rimworld_deploy_guard.py&quot; deploy &quot;$(RIMWORLD_MOD_DIR)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(Configuration)&quot; &quot;$(Platform)&quot; &quot;$(ModFileName)&quot; &quot;$(ModFileName)&quot; &quot;$(BuildBridgeTools)&quot;" />
 	</Target>
 
 	<Target Name="_CopyToRimworldUnlocked" Condition="'$(RIMWORLD_MOD_DIR)' != '' And '$(RimworldDeployGuardInner)' == 'true'">

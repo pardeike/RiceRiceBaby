@@ -8,14 +8,13 @@ from runtime output.
 For local verification and packaging, run:
 
 ```sh
-env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh -c Release
+env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh
 ```
 
 The command runs the romance and delivery contracts, builds gameplay and its
 companion, then stages and verifies the public ZIP. It prints exactly `ok` on
 success. If a step fails, it stops and reports diagnostics with the full log
-path. Logs are under ignored `artifacts/logs/`. Cancellation stops the active
-subprocess group.
+path. The log is `.builds/build.log`. Cancellation stops the active step.
 
 Outputs:
 
@@ -67,14 +66,15 @@ under `1.7/`. The whip animation reads `1.7/Textures/Whip/`.
 
 ## Authorized local installation
 
-Use the active Mods path, including its logical app path when Mods is a symlink:
+Use the `Mods` directory beside `RimWorld.app`:
 
 ```sh
-RIMWORLD_MOD_DIR="/path/to/RimWorld.app/Mods" ./scripts/build-quiet.sh -c Release
+RIMWORLD_MOD_DIR="/path/to/RimWorld/Mods" ./scripts/build-quiet.sh
 ```
 
 The command refuses installation while RimWorld runs. It never stops or starts
-the game. Paired delivery requires the sibling `BridgeTools/` directory.
+the game. `scripts/rimworld_deploy_guard.py` is the deploy guard that the mods
+share. Its source is the steam-mods template.
 
 The deployment lock uses the physical Mods path. It encloses the stopped-game
 check, companion build, input verification, copy, and output verification.

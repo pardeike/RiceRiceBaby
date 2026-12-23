@@ -20,8 +20,8 @@ https://patreon.com/pardeike
 ## Build From Source
 
 ```bash
-env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh -c Release
-./scripts/build-quiet.sh -c Release -p:RIMWORLD_MOD_DIR=/path/to/RimWorld/Mods
+env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh
+RIMWORLD_MOD_DIR=/path/to/RimWorld/Mods ./scripts/build-quiet.sh
 ```
 
 The first command only builds. The second deploys the mod DLL and its

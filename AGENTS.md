@@ -3,6 +3,7 @@
 - Run `env -u RIMWORLD_MOD_DIR ./scripts/build-quiet.sh` for the local Release build and all checks. It never deploys.
 - Set `RIMWORLD_MOD_DIR` to the RimWorld 1.7 `Mods` directory to also deploy and create the ZIP. A running game stops the deployment.
 - The command prints `ok`, or the failed step and the log path.
+- `.steam-mods.json` repeats the mod version, the package versions and the image sizes for `modctl validate` in steam-mods. Update it when they change.
 - Keep `scripts/rimworld_deploy_guard.py` as rendered from the steam-mods template. `scripts/stage-mod.py` owns the package and installation rules.
 - Read `scripts/README.md` for prerequisites, outputs, frozen content, and delivery rules.
 - Build current gameplay and companion code for .NET 10 and AnyCPU.
